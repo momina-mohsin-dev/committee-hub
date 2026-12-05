@@ -1,0 +1,29 @@
+### Test 1: Register (expect 201)
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{ "name": "Momina", "email": "momina@test.com", "password": "secret123" }
+
+### Test 2: Same email again (expect 409)
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{ "name": "Momina", "email": "momina@test.com", "password": "secret123" }
+
+### Test 3: Bad input (expect 400)
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{ "name": "", "email": "abc", "password": "1" }
+
+### Test 4: Login (expect 200)
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{ "email": "momina@test.com", "password": "secret123" }
+
+### Test 5: Wrong password (expect 401)
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{ "email": "momina@test.com", "password": "wrong123" }

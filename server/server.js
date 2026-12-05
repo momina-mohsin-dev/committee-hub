@@ -3,7 +3,7 @@ require("dotenv").config(); // load values from .env into process.env
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
-
+const authRoutes = require("./routes/authRoutes");
 const app = express();
 
 // Middleware: runs on every request
@@ -14,6 +14,7 @@ app.use(express.json()); // read JSON request bodies into req.body
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
+app.use("/api/auth", authRoutes);
 
 const PORT = process.env.PORT || 5000;
 

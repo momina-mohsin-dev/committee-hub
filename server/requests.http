@@ -27,3 +27,9 @@ POST http://localhost:5000/api/auth/login
 Content-Type: application/json
 
 { "email": "momina@test.com", "password": "wrong123" }
+### Test 6: Me without token (expect 401)
+GET http://localhost:5000/api/auth/me
+
+### Test 7: Me with token (expect 200)
+GET http://localhost:5000/api/auth/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMTQ1N2RlZWFiYTU4ZmM2NjBhMzkwNCIsImlhdCI6MTc5NjQ5NTgyMywiZXhwIjoxNzk3MTAwNjIzfQ.2RS0eSX5Ltk9xdBUqy2qAdUQ5NqTrcrj9eXYnUxMuRg

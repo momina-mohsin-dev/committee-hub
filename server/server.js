@@ -5,6 +5,7 @@ const cors = require("cors");
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const app = express();
+const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 // Middleware: runs on every request
 app.use(cors({ origin: process.env.CLIENT_URL }));
@@ -15,6 +16,9 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 app.use("/api/auth", authRoutes);
+// Error handling (must come AFTER all routes)
+app.use(notFound);
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 

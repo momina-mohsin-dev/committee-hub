@@ -1,13 +1,14 @@
 const router = require("express").Router();
-const { register, login } = require("../controllers/authController");
+const { register, login, getMe } = require("../controllers/authController");
 const {
   registerRules,
   loginRules,
   validate,
 } = require("../middleware/validate");
+const protect = require("../middleware/auth");
 
-// Each route runs left to right: rules → check results → controller
 router.post("/register", registerRules, validate, register);
 router.post("/login", loginRules, validate, login);
+router.get("/me", protect, getMe); // protected route
 
 module.exports = router;

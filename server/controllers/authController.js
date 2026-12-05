@@ -47,3 +47,7 @@ exports.login = async (req, res) => {
 
   res.json({ token: createToken(user._id), user: userResponse(user) });
 };
+// GET /api/auth/me  (protected)
+exports.getMe = async (req, res) => {
+  res.json({ user: userResponse(req.user) });
+};

@@ -3,7 +3,9 @@ const protect = require("../middleware/auth");
 const {
   committeeRules,
   committeeUpdateRules,
-  memberRules, // NEW
+  memberRules,
+  paymentRules,
+  payoutRules,
   validate,
 } = require("../middleware/validate");
 const {
@@ -13,7 +15,8 @@ const {
   updateCommittee,
   deleteCommittee,
 } = require("../controllers/committeeController");
-const { addMember, drawPositions } = require("../controllers/memberController"); // NEW
+const { addMember, drawPositions } = require("../controllers/memberController");
+const { markPaid, recordPayout } = require("../controllers/paymentController");
 
 // Every committee route needs the user to be logged in
 router.use(protect);
@@ -29,8 +32,12 @@ router
   .put(committeeUpdateRules, validate, updateCommittee) // PUT    /api/committees/:id
   .delete(deleteCommittee); // DELETE /api/committees/:id
 
-// NEW: member routes that belong to a committee
+// Members
 router.post("/:id/members", memberRules, validate, addMember); // POST /api/committees/:id/members
 router.post("/:id/draw", drawPositions); // POST /api/committees/:id/draw
+
+// Payments and payouts
+router.post("/:id/payments", paymentRules, validate, markPaid); // POST /api/committees/:id/payments
+router.post("/:id/payouts", payoutRules, validate, recordPayout); // POST /api/committees/:id/payouts
 
 module.exports = router;

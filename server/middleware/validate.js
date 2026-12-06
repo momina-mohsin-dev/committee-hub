@@ -126,6 +126,22 @@ exports.memberUpdateRules = [
     .withMessage("Payout position must be 1 or more")
     .toInt(),
 ];
+// Rules for marking a payment
+exports.paymentRules = [
+  body("memberId").isMongoId().withMessage("A valid memberId is required"),
+  body("cycle")
+    .isInt({ min: 1 })
+    .withMessage("Month (cycle) must be 1 or more")
+    .toInt(),
+];
+
+// Rules for recording a payout
+exports.payoutRules = [
+  body("cycle")
+    .isInt({ min: 1 })
+    .withMessage("Month (cycle) must be 1 or more")
+    .toInt(),
+];
 // Runs after the rules. If any rule failed, reply 400 and stop here.
 exports.validate = (req, res, next) => {
   const errors = validationResult(req);

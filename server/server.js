@@ -1,3 +1,4 @@
+const paymentRoutes = require("./routes/paymentRoutes");
 const memberRoutes = require("./routes/memberRoutes");
 require("dotenv").config(); // load values from .env into process.env
 
@@ -18,6 +19,7 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 app.use("/api/auth", authRoutes);
+app.use("/api/payments", paymentRoutes);
 app.use("/api/committees", committeeRoutes);
 app.use("/api/members", memberRoutes);
 // Error handling (must come AFTER all routes)

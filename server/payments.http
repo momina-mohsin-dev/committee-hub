@@ -1,0 +1,133 @@
+@baseUrl = http://localhost:5000/api
+@auth = Bearer {{login.response.body.$.token}}
+@cid = {{createCommittee.response.body.$.committee._id}}
+
+### 1. Login
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "mohsin@test.com", "password": "secret123" }
+
+### 2. Create a 3-member committee
+# @name createCommittee
+POST {{baseUrl}}/committees
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "name": "Payment Test Committee", "amountPerMember": 5000, "totalMembers": 3, "startDate": "2027-01-01" }
+
+### 3. Add Ahmed
+# @name addA
+POST {{baseUrl}}/committees/{{cid}}/members
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "name": "Ahmed" }
+
+### 4. Add Sara
+# @name addB
+POST {{baseUrl}}/committees/{{cid}}/members
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "name": "Sara" }
+
+### 5. Add Bilal
+# @name addC
+POST {{baseUrl}}/committees/{{cid}}/members
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "name": "Bilal" }
+
+### 6. Random draw (note who got position 1)
+POST {{baseUrl}}/committees/{{cid}}/draw
+Authorization: {{auth}}
+
+### 7. Ahmed pays month 1 (expect 201)
+# @name payA
+POST {{baseUrl}}/committees/{{cid}}/payments
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "memberId": "{{addA.response.body.$.member._id}}", "cycle": 1 }
+
+### 8. Ahmed pays month 1 AGAIN (expect 409)
+POST {{baseUrl}}/committees/{{cid}}/payments
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "memberId": "{{addA.response.body.$.member._id}}", "cycle": 1 }
+
+### 9. Month 9 doesn't exist (expect 400)
+POST {{baseUrl}}/committees/{{cid}}/payments
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "memberId": "{{addA.response.body.$.member._id}}", "cycle": 9 }
+
+### 10. Invalid memberId (expect 400)
+POST {{baseUrl}}/committees/{{cid}}/payments
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "memberId": "abc", "cycle": 1 }
+
+### 11. Payout month 1 too early (expect 400, 2 haven't paid)
+POST {{baseUrl}}/committees/{{cid}}/payouts
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "cycle": 1 }
+
+### 12. Payout month 2 before month 1 (expect 400)
+POST {{baseUrl}}/committees/{{cid}}/payouts
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "cycle": 2 }
+
+### 13. Sara pays month 1 (expect 201)
+POST {{baseUrl}}/committees/{{cid}}/payments
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "memberId": "{{addB.response.body.$.member._id}}", "cycle": 1 }
+
+### 14. Bilal pays month 1 (expect 201)
+POST {{baseUrl}}/committees/{{cid}}/payments
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "memberId": "{{addC.response.body.$.member._id}}", "cycle": 1 }
+
+### 15. Payout month 1 (expect 201, receiver = position 1, amount 15000)
+POST {{baseUrl}}/committees/{{cid}}/payouts
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "cycle": 1 }
+
+### 16. Payout month 1 AGAIN (expect 400)
+POST {{baseUrl}}/committees/{{cid}}/payouts
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "cycle": 1 }
+
+### 17. Undo Ahmed's month 1 payment (expect 400, already paid out)
+DELETE {{baseUrl}}/payments/{{payA.response.body.$.payment._id}}
+Authorization: {{auth}}
+
+### 18. Ahmed pays month 2 (expect 201)
+# @name payA2
+POST {{baseUrl}}/committees/{{cid}}/payments
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "memberId": "{{addA.response.body.$.member._id}}", "cycle": 2 }
+
+### 19. Undo Ahmed's month 2 payment (expect 200, allowed)
+DELETE {{baseUrl}}/payments/{{payA2.response.body.$.payment._id}}
+Authorization: {{auth}}

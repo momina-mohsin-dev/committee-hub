@@ -4,6 +4,7 @@ const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
+const committeeRoutes = require("./routes/committeeRoutes");
 const app = express();
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
@@ -16,6 +17,7 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 app.use("/api/auth", authRoutes);
+app.use("/api/committees", committeeRoutes);
 // Error handling (must come AFTER all routes)
 app.use(notFound);
 app.use(errorHandler);

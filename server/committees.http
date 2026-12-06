@@ -1,0 +1,66 @@
+@baseUrl = http://localhost:5000/api
+
+### 1. Login as Mohsin (send this FIRST)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "mohsin@test.com", "password": "secret123" }
+
+### 2. Create a committee (expect 201)
+# @name createCommittee
+POST {{baseUrl}}/committees
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Family Committee 2027", "amountPerMember": 10000, "totalMembers": 10, "startDate": "2027-01-01", "payoutMode": "draw" }
+
+### 3. Create with bad data (expect 400)
+POST {{baseUrl}}/committees
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "", "amountPerMember": 0, "totalMembers": 1, "startDate": "abc" }
+
+### 4. List my committees (expect 200)
+GET {{baseUrl}}/committees
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 5. Get one committee (expect 200, members: [])
+GET {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 6. Update the committee (expect 200)
+PUT {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Family Committee 2027 (Updated)", "amountPerMember": 15000 }
+
+### 7. No token (expect 401)
+GET {{baseUrl}}/committees
+
+### 8. Invalid id (expect 400)
+GET {{baseUrl}}/committees/123
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 9. Register a second user (201 first time, 409 if already exists, both fine)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "name": "Ali", "email": "ali@test.com", "password": "secret123" }
+
+### 10. Login as Ali
+# @name login2
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "ali@test.com", "password": "secret123" }
+
+### 11. Ali tries to open Mohsin's committee (expect 403)
+GET {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}
+Authorization: Bearer {{login2.response.body.$.token}}
+
+### 12. Delete the committee (expect 200), then send Test 5 again (expect 404)
+DELETE {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}
+Authorization: Bearer {{login.response.body.$.token}}

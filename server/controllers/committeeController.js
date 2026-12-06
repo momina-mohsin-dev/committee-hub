@@ -1,5 +1,7 @@
 const Committee = require("../models/Committee");
 const Member = require("../models/Member");
+const Payment = require("../models/Payment");
+const Payout = require("../models/Payout");
 
 // Helper: create an error with a status code (the error handler sends it as JSON)
 const httpError = (statusCode, message) => {
@@ -22,7 +24,7 @@ exports.createCommittee = async (req, res) => {
   const { name, amountPerMember, totalMembers, startDate, payoutMode } =
     req.body;
   const committee = await Committee.create({
-    admin: req.user._id, // the logged-in user becomes the admin
+    admin: req.user._id,
     name,
     amountPerMember,
     totalMembers,
@@ -54,7 +56,23 @@ exports.getCommittee = async (req, res) => {
 exports.updateCommittee = async (req, res) => {
   const committee = await getOwnedCommittee(req.params.id, req.user._id);
 
-  // Can't reduce total members below the number already added
+  // LOCK: money-related settings can't change once any payment exists
+  const moneyFields = ["amountPerMember", "totalMembers", "startDate"];
+  const changingMoneyField = moneyFields.some(
+    (field) => req.body[field] !== undefined,
+  );
+  if (changingMoneyField) {
+    const paymentCount = await Payment.countDocuments({
+      committee: committee._id,
+    });
+    if (paymentCount > 0) {
+      throw httpError(
+        400,
+        "Amount, members and start date are locked because payments have been recorded",
+      );
+    }
+  }
+
   if (req.body.totalMembers !== undefined) {
     const memberCount = await Member.countDocuments({
       committee: committee._id,
@@ -64,7 +82,6 @@ exports.updateCommittee = async (req, res) => {
     }
   }
 
-  // Only copy fields we allow to be changed (never "admin")
   const allowed = [
     "name",
     "amountPerMember",
@@ -77,18 +94,19 @@ exports.updateCommittee = async (req, res) => {
     if (req.body[field] !== undefined) committee[field] = req.body[field];
   }
 
-  await committee.save(); // runs the schema rules again
+  await committee.save();
   res.json({ committee });
 };
 
-// DELETE /api/committees/:id  → delete a committee and its members
+// DELETE /api/committees/:id  → delete a committee and EVERYTHING linked to it
 exports.deleteCommittee = async (req, res) => {
   const committee = await getOwnedCommittee(req.params.id, req.user._id);
+  await Payment.deleteMany({ committee: committee._id });
+  await Payout.deleteMany({ committee: committee._id });
   await Member.deleteMany({ committee: committee._id });
   await committee.deleteOne();
   res.json({ message: "Committee deleted" });
 };
 
-// Export the helpers so other controllers (members, payments) can reuse them
 exports.getOwnedCommittee = getOwnedCommittee;
 exports.httpError = httpError;

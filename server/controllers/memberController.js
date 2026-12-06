@@ -1,6 +1,9 @@
 const Member = require("../models/Member");
-const { getOwnedCommittee, httpError } = require("./committeeController");
+const Payment = require("../models/Payment");
+const Payout = require("../models/Payout");
 const shuffle = require("../utils/shuffle");
+const { getOwnedCommittee, httpError } = require("./committeeController");
+
 // Helper: find a member AND check the logged-in user is admin of its committee
 const getOwnedMember = async (memberId, userId) => {
   const member = await Member.findById(memberId);
@@ -20,7 +23,7 @@ const checkPosition = async (committee, position, excludeMemberId = null) => {
   const taken = await Member.findOne({
     committee: committee._id,
     payoutPosition: position,
-    _id: { $ne: excludeMemberId }, // ignore the member being edited
+    _id: { $ne: excludeMemberId },
   });
   if (taken)
     throw httpError(
@@ -29,11 +32,14 @@ const checkPosition = async (committee, position, excludeMemberId = null) => {
     );
 };
 
+// Helper: has any payout happened in this committee?
+const hasPayouts = async (committeeId) =>
+  (await Payout.countDocuments({ committee: committeeId })) > 0;
+
 // POST /api/committees/:id/members  → add a member
 exports.addMember = async (req, res) => {
   const committee = await getOwnedCommittee(req.params.id, req.user._id);
 
-  // Stop if the committee already has all its members
   const count = await Member.countDocuments({ committee: committee._id });
   if (count >= committee.totalMembers) {
     throw httpError(
@@ -67,6 +73,13 @@ exports.updateMember = async (req, res) => {
     payoutPosition !== undefined &&
     payoutPosition !== member.payoutPosition
   ) {
+    // LOCK: positions can't change after the first payout
+    if (await hasPayouts(committee._id)) {
+      throw httpError(
+        400,
+        "Payout order is locked because a payout has already happened",
+      );
+    }
     await checkPosition(committee, payoutPosition, member._id);
     member.payoutPosition = payoutPosition;
   }
@@ -80,15 +93,33 @@ exports.updateMember = async (req, res) => {
 // DELETE /api/members/:memberId  → remove a member
 exports.deleteMember = async (req, res) => {
   const { member } = await getOwnedMember(req.params.memberId, req.user._id);
+
+  // LOCK: a member who has paid money can't be removed
+  const paymentCount = await Payment.countDocuments({ member: member._id });
+  if (paymentCount > 0) {
+    throw httpError(
+      400,
+      `${member.name} has payments recorded and cannot be removed`,
+    );
+  }
+
   await member.deleteOne();
   res.json({ message: "Member removed" });
 };
+
 // POST /api/committees/:id/draw  → random payout order
 exports.drawPositions = async (req, res) => {
   const committee = await getOwnedCommittee(req.params.id, req.user._id);
-  const members = await Member.find({ committee: committee._id });
 
-  // Every member must be added before a fair draw
+  // LOCK: no re-draw after someone has received money
+  if (await hasPayouts(committee._id)) {
+    throw httpError(
+      400,
+      "The draw is locked because a payout has already happened",
+    );
+  }
+
+  const members = await Member.find({ committee: committee._id });
   if (members.length < committee.totalMembers) {
     throw httpError(
       400,
@@ -96,7 +127,6 @@ exports.drawPositions = async (req, res) => {
     );
   }
 
-  // Shuffle, then give positions 1, 2, 3... in the new order
   const shuffled = shuffle(members);
   await Promise.all(
     shuffled.map((member, index) => {

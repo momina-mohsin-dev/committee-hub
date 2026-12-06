@@ -131,3 +131,43 @@ Content-Type: application/json
 ### 19. Undo Ahmed's month 2 payment (expect 200, allowed)
 DELETE {{baseUrl}}/payments/{{payA2.response.body.$.payment._id}}
 Authorization: {{auth}}
+
+### 20. Draw again after a payout (expect 400, locked)
+POST {{baseUrl}}/committees/{{cid}}/draw
+Authorization: {{auth}}
+
+### 21. Change Ahmed's position (expect 400, locked)
+PUT {{baseUrl}}/members/{{addA.response.body.$.member._id}}
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "payoutPosition": 3 }
+
+### 22. Remove Ahmed, who has paid (expect 400)
+DELETE {{baseUrl}}/members/{{addA.response.body.$.member._id}}
+Authorization: {{auth}}
+
+### 23. Change the monthly amount (expect 400, locked)
+PUT {{baseUrl}}/committees/{{cid}}
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "amountPerMember": 9000 }
+
+### 24. Change only the name (expect 200, still allowed)
+PUT {{baseUrl}}/committees/{{cid}}
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "name": "Payment Test Committee (Renamed)" }
+
+### 25. Delete the whole committee (expect 200, removes members, payments, payouts)
+DELETE {{baseUrl}}/committees/{{cid}}
+Authorization: {{auth}}
+### Cleanup A: list all my committees (copy the _id of any you want to delete)
+GET {{baseUrl}}/committees
+Authorization: {{auth}}
+
+### Cleanup B: delete one committee by id (paste the id, send, repeat)
+DELETE {{baseUrl}}/committees/PASTE_ID_HERE
+Authorization: {{auth}}

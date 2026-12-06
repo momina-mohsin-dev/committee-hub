@@ -1,27 +1,24 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { Navigate, Route, Routes } from "react-router";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Committees from "./pages/Committees";
 
 export default function App() {
-  const [status, setStatus] = useState("checking...");
-
-  // Runs once when the page loads
-  useEffect(() => {
-    axios
-      .get(`${import.meta.env.VITE_API_URL}/health`)
-      .then((res) =>
-        setStatus(
-          res.data.status === "ok" ? "connected ✅" : "unexpected response",
-        ),
-      )
-      .catch(() => setStatus("not connected ❌ (is the server running?)"));
-  }, []);
-
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center">
-      <div className="bg-white rounded-xl shadow p-8 text-center">
-        <h1 className="text-3xl font-bold text-emerald-700">CommitteeHub</h1>
-        <p className="mt-3 text-slate-600">Backend: {status}</p>
-      </div>
-    </div>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route
+        path="/committees"
+        element={
+          <ProtectedRoute>
+            <Committees />
+          </ProtectedRoute>
+        }
+      />
+      {/* Any other URL → committees (which sends to login if needed) */}
+      <Route path="*" element={<Navigate to="/committees" replace />} />
+    </Routes>
   );
 }

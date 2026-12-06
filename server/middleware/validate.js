@@ -86,6 +86,46 @@ exports.committeeUpdateRules = [
     .isIn(["active", "completed"])
     .withMessage("Status must be active or completed"),
 ];
+// Rules for adding a member
+exports.memberRules = [
+  body("name")
+    .trim()
+    .notEmpty()
+    .withMessage("Member name is required")
+    .isLength({ max: 50 })
+    .withMessage("Name cannot be longer than 50 characters"),
+  body("phone")
+    .optional({ values: "falsy" })
+    .trim()
+    .matches(/^03\d{9}$/)
+    .withMessage("Phone must be like 03001234567"),
+  body("payoutPosition")
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage("Payout position must be 1 or more")
+    .toInt(),
+];
+
+// Rules for editing a member (every field is optional)
+exports.memberUpdateRules = [
+  body("name")
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage("Member name cannot be empty")
+    .isLength({ max: 50 })
+    .withMessage("Name cannot be longer than 50 characters"),
+  body("phone")
+    .optional({ values: "falsy" })
+    .trim()
+    .matches(/^03\d{9}$/)
+    .withMessage("Phone must be like 03001234567"),
+  body("payoutPosition")
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage("Payout position must be 1 or more")
+    .toInt(),
+];
 // Runs after the rules. If any rule failed, reply 400 and stop here.
 exports.validate = (req, res, next) => {
   const errors = validationResult(req);

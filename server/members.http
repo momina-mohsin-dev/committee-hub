@@ -1,0 +1,96 @@
+@baseUrl = http://localhost:5000/api
+
+### 1. Login (send FIRST)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "mohsin@test.com", "password": "secret123" }
+
+### 2. Create a small committee with 4 members (expect 201)
+# @name createCommittee
+POST {{baseUrl}}/committees
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Office Committee", "amountPerMember": 5000, "totalMembers": 4, "startDate": "2027-01-01" }
+
+### 3. Add Ahmed (expect 201)
+POST {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}/members
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Ahmed", "phone": "03001234567" }
+
+### 4. Add Sara at position 2 (expect 201)
+POST {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}/members
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Sara", "payoutPosition": 2 }
+
+### 5. Add Bilal at position 2 (expect 409, taken by Sara)
+POST {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}/members
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Bilal", "payoutPosition": 2 }
+
+### 6. Add Bilal at position 9 (expect 400, out of range)
+POST {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}/members
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Bilal", "payoutPosition": 9 }
+
+### 7. Wrong phone format (expect 400)
+POST {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}/members
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Bilal", "phone": "12345" }
+
+### 8. Draw before all members are added (expect 400)
+POST {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}/draw
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 9. Add Bilal (expect 201)
+# @name addBilal
+POST {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}/members
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Bilal" }
+
+### 10. Add Hina (expect 201)
+POST {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}/members
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Hina" }
+
+### 11. Add a 5th member (expect 400, committee full)
+POST {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}/members
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Usman" }
+
+### 12. Random draw (expect 200, positions 1–4 in random order)
+POST {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}/draw
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 13. View the committee with members (expect 200, sorted by position)
+GET {{baseUrl}}/committees/{{createCommittee.response.body.$.committee._id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 14. Edit Bilal's name (expect 200)
+PUT {{baseUrl}}/members/{{addBilal.response.body.$.member._id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "Bilal Khan", "phone": "03111234567" }
+
+### 15. Remove Bilal (expect 200)
+DELETE {{baseUrl}}/members/{{addBilal.response.body.$.member._id}}
+Authorization: Bearer {{login.response.body.$.token}}

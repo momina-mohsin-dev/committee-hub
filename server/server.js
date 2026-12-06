@@ -1,3 +1,4 @@
+const memberRoutes = require("./routes/memberRoutes");
 require("dotenv").config(); // load values from .env into process.env
 
 const express = require("express");
@@ -18,6 +19,7 @@ app.get("/api/health", (req, res) => {
 });
 app.use("/api/auth", authRoutes);
 app.use("/api/committees", committeeRoutes);
+app.use("/api/members", memberRoutes);
 // Error handling (must come AFTER all routes)
 app.use(notFound);
 app.use(errorHandler);

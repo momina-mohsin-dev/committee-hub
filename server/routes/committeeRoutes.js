@@ -17,6 +17,10 @@ const {
 } = require("../controllers/committeeController");
 const { addMember, drawPositions } = require("../controllers/memberController");
 const { markPaid, recordPayout } = require("../controllers/paymentController");
+const {
+  getDashboard,
+  getHistory,
+} = require("../controllers/dashboardController");
 
 // Every committee route needs the user to be logged in
 router.use(protect);
@@ -33,11 +37,15 @@ router
   .delete(deleteCommittee); // DELETE /api/committees/:id
 
 // Members
-router.post("/:id/members", memberRules, validate, addMember); // POST /api/committees/:id/members
-router.post("/:id/draw", drawPositions); // POST /api/committees/:id/draw
+router.post("/:id/members", memberRules, validate, addMember);
+router.post("/:id/draw", drawPositions);
 
 // Payments and payouts
-router.post("/:id/payments", paymentRules, validate, markPaid); // POST /api/committees/:id/payments
-router.post("/:id/payouts", payoutRules, validate, recordPayout); // POST /api/committees/:id/payouts
+router.post("/:id/payments", paymentRules, validate, markPaid);
+router.post("/:id/payouts", payoutRules, validate, recordPayout);
+
+// Dashboard and history
+router.get("/:id/dashboard", getDashboard); // GET /api/committees/:id/dashboard
+router.get("/:id/history", getHistory); // GET /api/committees/:id/history
 
 module.exports = router;

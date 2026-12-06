@@ -1,0 +1,102 @@
+@baseUrl = http://localhost:5000/api
+@auth = Bearer {{login.response.body.$.token}}
+@cid = {{createCommittee.response.body.$.committee._id}}
+
+### 1. Login
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "mohsin@test.com", "password": "secret123" }
+
+### 2. Create a committee that started in October 2026
+# @name createCommittee
+POST {{baseUrl}}/committees
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "name": "Dashboard Test Committee", "amountPerMember": 5000, "totalMembers": 3, "startDate": "2026-10-01" }
+
+### 3. Add Ahmed
+# @name addA
+POST {{baseUrl}}/committees/{{cid}}/members
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "name": "Ahmed", "phone": "03001234567" }
+
+### 4. Add Sara
+# @name addB
+POST {{baseUrl}}/committees/{{cid}}/members
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "name": "Sara" }
+
+### 5. Add Bilal
+# @name addC
+POST {{baseUrl}}/committees/{{cid}}/members
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "name": "Bilal" }
+
+### 6. Draw
+POST {{baseUrl}}/committees/{{cid}}/draw
+Authorization: {{auth}}
+
+### 7. Dashboard (month 1, nobody paid → all "late")
+GET {{baseUrl}}/committees/{{cid}}/dashboard
+Authorization: {{auth}}
+
+### 8. Ahmed pays month 1
+POST {{baseUrl}}/committees/{{cid}}/payments
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "memberId": "{{addA.response.body.$.member._id}}", "cycle": 1 }
+
+### 9. Dashboard again (Ahmed "paid", others "late")
+GET {{baseUrl}}/committees/{{cid}}/dashboard
+Authorization: {{auth}}
+
+### 10. Sara pays month 1
+POST {{baseUrl}}/committees/{{cid}}/payments
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "memberId": "{{addB.response.body.$.member._id}}", "cycle": 1 }
+
+### 11. Bilal pays month 1
+POST {{baseUrl}}/committees/{{cid}}/payments
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "memberId": "{{addC.response.body.$.member._id}}", "cycle": 1 }
+
+### 12. Dashboard (everyone paid → canPayout: true)
+GET {{baseUrl}}/committees/{{cid}}/dashboard
+Authorization: {{auth}}
+
+### 13. Pay out month 1
+POST {{baseUrl}}/committees/{{cid}}/payouts
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "cycle": 1 }
+
+### 14. Dashboard (moves to month 2 automatically)
+GET {{baseUrl}}/committees/{{cid}}/dashboard
+Authorization: {{auth}}
+
+### 15. Look back at month 1
+GET {{baseUrl}}/committees/{{cid}}/dashboard?cycle=1
+Authorization: {{auth}}
+
+### 16. Month 9 doesn't exist (expect 400)
+GET {{baseUrl}}/committees/{{cid}}/dashboard?cycle=9
+Authorization: {{auth}}
+
+### 17. Full history
+GET {{baseUrl}}/committees/{{cid}}/history
+Authorization: {{auth}}

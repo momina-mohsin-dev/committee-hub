@@ -19,6 +19,7 @@ export default function DashboardPanel({ committeeId, onChange }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [writerFor, setWriterFor] = useState(null); // which member's AI reminder box is open
+  const [summaryCopied, setSummaryCopied] = useState(false);
 
   useEffect(() => {
     const params = viewCycle ? { cycle: viewCycle } : {};
@@ -97,6 +98,43 @@ export default function DashboardPanel({ committeeId, onChange }) {
     return `https://wa.me/${toWhatsAppNumber(m.phone)}?text=${encodeURIComponent(text)}`;
   };
 
+  // Builds the WhatsApp group message from the dashboard data
+  const buildSummary = () => {
+    const names = (status) =>
+      members.filter((m) => m.status === status).map((m) => m.name);
+    const paid = names("paid");
+    const pending = names("pending");
+    const late = names("late");
+
+    const lines = [
+      `📢 *${committee.name}*`,
+      `Month ${cycle} of ${total} (${formatMonth(month)})`,
+      `💰 Pot: ${formatRs(pot)}`,
+      `🎯 This month's turn: ${receiver ? receiver.name : "not decided yet"}`,
+      "",
+      `✅ Paid (${paid.length}/${total}): ${paid.join(", ") || "none yet"}`,
+    ];
+    if (pending.length) lines.push(`⏳ Pending: ${pending.join(", ")}`);
+    if (late.length) lines.push(`❗ Late: ${late.join(", ")}`);
+    if (payout && receiver)
+      lines.push(
+        "",
+        `🎉 Paid out to ${receiver.name} on ${formatDate(payout.paidOutAt)}`,
+      );
+    lines.push("", "JazakAllah!");
+    return lines.join("\n");
+  };
+
+  const copySummary = async () => {
+    try {
+      await navigator.clipboard.writeText(buildSummary());
+      setSummaryCopied(true);
+      setTimeout(() => setSummaryCopied(false), 2000); // reset the label after 2 seconds
+    } catch {
+      setError("Could not copy the summary.");
+    }
+  };
+
   let payoutHint;
   if (summary.membersAdded < total)
     payoutHint = `Add all ${total} members first (Members tab).`;
@@ -168,6 +206,29 @@ export default function DashboardPanel({ committeeId, onChange }) {
           value={`${summary.paidCount} / ${total}`}
           note={summary.lateCount > 0 ? `${summary.lateCount} late` : ""}
         />
+      </div>
+
+      {/* Group summary */}
+      <div className="bg-white rounded-xl shadow p-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-600">
+          Share this month's status with your family WhatsApp group
+        </p>
+        <div className="flex gap-2">
+          <button
+            onClick={copySummary}
+            className="text-sm rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50"
+          >
+            {summaryCopied ? "Copied ✓" : "📋 Copy summary"}
+          </button>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(buildSummary())}`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm rounded-lg bg-green-600 text-white px-3 py-1.5 hover:bg-green-700"
+          >
+            Share on WhatsApp
+          </a>
+        </div>
       </div>
 
       {/* This month's receiver and payout */}

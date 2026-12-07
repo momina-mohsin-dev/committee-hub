@@ -3,6 +3,7 @@ const Payment = require("../models/Payment");
 const Payout = require("../models/Payout");
 const shuffle = require("../utils/shuffle");
 const { getOwnedCommittee, httpError } = require("./committeeController");
+const { generateReminder } = require("../services/aiService");
 
 // Helper: find a member AND check the logged-in user is admin of its committee
 const getOwnedMember = async (memberId, userId) => {
@@ -139,4 +140,31 @@ exports.drawPositions = async (req, res) => {
   await committee.save();
 
   res.json({ message: "Draw complete", members: shuffled });
+};
+// POST /api/members/:memberId/reminder   body: { cycle, tone, language }
+exports.writeReminder = async (req, res) => {
+  const { member, committee } = await getOwnedMember(
+    req.params.memberId,
+    req.user._id,
+  );
+  const { cycle, tone = "polite", language = "english" } = req.body;
+
+  if (cycle > committee.totalMembers) {
+    throw httpError(
+      400,
+      `Month must be between 1 and ${committee.totalMembers}`,
+    );
+  }
+
+  const result = await generateReminder({
+    memberName: member.name,
+    amount: committee.amountPerMember,
+    startDate: committee.startDate,
+    cycle,
+    committeeName: committee.name,
+    tone,
+    language,
+  });
+
+  res.json(result); // { message, source: 'ai' or 'template' }
 };

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api, { getErrorMessage } from "../api/client";
+import ReminderWriter from "./ReminderWriter";
 import { formatDate, formatMonth, formatRs } from "../utils/format";
 
 const badgeClass = {
@@ -17,8 +18,8 @@ export default function DashboardPanel({ committeeId, onChange }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [writerFor, setWriterFor] = useState(null); // which member's AI reminder box is open
 
-  // Load the dashboard. Runs again when the month or refreshKey changes.
   useEffect(() => {
     const params = viewCycle ? { cycle: viewCycle } : {};
     api
@@ -30,7 +31,6 @@ export default function DashboardPanel({ committeeId, onChange }) {
       .catch((err) => setError(getErrorMessage(err)));
   }, [committeeId, viewCycle, refreshKey]);
 
-  // Shared helper: run an action, show errors, reload the dashboard and the parent page
   const run = async (action) => {
     setError("");
     setBusy(true);
@@ -97,7 +97,6 @@ export default function DashboardPanel({ committeeId, onChange }) {
     return `https://wa.me/${toWhatsAppNumber(m.phone)}?text=${encodeURIComponent(text)}`;
   };
 
-  // Explain why "Pay out" isn't available yet
   let payoutHint;
   if (summary.membersAdded < total)
     payoutHint = `Add all ${total} members first (Members tab).`;
@@ -232,7 +231,17 @@ export default function DashboardPanel({ committeeId, onChange }) {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  {m.status !== "paid" && (
+                    <button
+                      onClick={() =>
+                        setWriterFor(writerFor === m.id ? null : m.id)
+                      }
+                      className="text-sm text-indigo-700 hover:underline"
+                    >
+                      ✨ AI reminder
+                    </button>
+                  )}
                   {m.status !== "paid" && m.phone && (
                     <a
                       href={reminderLink(m)}
@@ -240,7 +249,7 @@ export default function DashboardPanel({ committeeId, onChange }) {
                       rel="noreferrer"
                       className="text-sm text-green-700 hover:underline"
                     >
-                      WhatsApp reminder
+                      Quick WhatsApp
                     </a>
                   )}
                   {m.status === "paid" ? (
@@ -263,6 +272,15 @@ export default function DashboardPanel({ committeeId, onChange }) {
                     </button>
                   )}
                 </div>
+
+                {/* The AI reminder box opens on its own line under this member */}
+                {writerFor === m.id && (
+                  <ReminderWriter
+                    member={m}
+                    cycle={cycle}
+                    onClose={() => setWriterFor(null)}
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -272,7 +290,6 @@ export default function DashboardPanel({ committeeId, onChange }) {
   );
 }
 
-// Small reusable box for one number
 function Stat({ label, value, note }) {
   return (
     <div className="bg-white rounded-xl shadow p-4">

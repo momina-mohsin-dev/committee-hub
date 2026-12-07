@@ -142,6 +142,21 @@ exports.payoutRules = [
     .withMessage("Month (cycle) must be 1 or more")
     .toInt(),
 ];
+// Rules for the AI reminder writer
+exports.reminderRules = [
+  body("cycle")
+    .isInt({ min: 1 })
+    .withMessage("Month (cycle) must be 1 or more")
+    .toInt(),
+  body("tone")
+    .optional()
+    .isIn(["polite", "friendly", "firm"])
+    .withMessage("Tone must be polite, friendly or firm"),
+  body("language")
+    .optional()
+    .isIn(["english", "urdu", "roman"])
+    .withMessage("Language must be english, urdu or roman"),
+];
 // Runs after the rules. If any rule failed, reply 400 and stop here.
 exports.validate = (req, res, next) => {
   const errors = validationResult(req);

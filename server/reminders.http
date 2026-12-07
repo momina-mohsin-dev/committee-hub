@@ -1,0 +1,47 @@
+@baseUrl = http://localhost:5000/api
+@auth = Bearer {{login.response.body.$.token}}
+
+### 1. Login
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "mohsin@test.com", "password": "secret123" }
+
+### 2. My committees (uses the newest one)
+# @name myCommittees
+GET {{baseUrl}}/committees
+Authorization: {{auth}}
+
+### 3. Open that committee (to get a member id)
+# @name detail
+GET {{baseUrl}}/committees/{{myCommittees.response.body.$.committees[0]._id}}
+Authorization: {{auth}}
+
+### 4. Polite reminder in English
+POST {{baseUrl}}/members/{{detail.response.body.$.members[0]._id}}/reminder
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "cycle": 2, "tone": "polite", "language": "english" }
+
+### 5. Friendly reminder in Roman Urdu
+POST {{baseUrl}}/members/{{detail.response.body.$.members[0]._id}}/reminder
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "cycle": 2, "tone": "friendly", "language": "roman" }
+
+### 6. Firm reminder in Urdu
+POST {{baseUrl}}/members/{{detail.response.body.$.members[0]._id}}/reminder
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "cycle": 2, "tone": "firm", "language": "urdu" }
+
+### 7. Invalid language (expect 400)
+POST {{baseUrl}}/members/{{detail.response.body.$.members[0]._id}}/reminder
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "cycle": 2, "language": "french" }

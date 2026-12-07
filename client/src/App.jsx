@@ -4,6 +4,7 @@ import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Committees from "./pages/Committees";
+import CommitteeDetail from "./pages/CommitteeDetail";
 
 export default function App() {
   return (
@@ -11,7 +12,6 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
-      {/* Every page inside here needs login AND gets the shared header */}
       <Route
         element={
           <ProtectedRoute>
@@ -20,6 +20,7 @@ export default function App() {
         }
       >
         <Route path="/committees" element={<Committees />} />
+        <Route path="/committees/:id" element={<CommitteeDetail />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/committees" replace />} />

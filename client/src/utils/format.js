@@ -9,3 +9,10 @@ export const formatMonth = (date) =>
     year: "numeric",
     timeZone: "UTC",
   });
+// "2026-12-08T10:30:00.000Z" → "8 Dec 2026"
+export const formatDate = (date) =>
+  new Date(date).toLocaleDateString("en-PK", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });

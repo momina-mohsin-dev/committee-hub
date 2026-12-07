@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import api, { getErrorMessage } from "../api/client";
 import MembersPanel from "../components/MembersPanel";
+import DashboardPanel from "../components/DashboardPanel";
 import { formatMonth, formatRs } from "../utils/format";
 
 const tabs = [
@@ -11,14 +12,13 @@ const tabs = [
 ];
 
 export default function CommitteeDetail() {
-  const { id } = useParams(); // the :id from the URL
+  const { id } = useParams();
   const navigate = useNavigate();
-  const [data, setData] = useState(null); // { committee, members }
+  const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState("members");
+  const [tab, setTab] = useState("dashboard");
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Load the committee. Runs again whenever refreshKey changes.
   useEffect(() => {
     api
       .get(`/committees/${id}`)
@@ -72,7 +72,6 @@ export default function CommitteeDetail() {
         ← My committees
       </Link>
 
-      {/* Committee summary */}
       <div className="bg-white rounded-xl shadow p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -107,7 +106,6 @@ export default function CommitteeDetail() {
         </p>
       )}
 
-      {/* Tabs */}
       <div className="flex gap-2">
         {tabs.map((t) => (
           <button
@@ -124,6 +122,9 @@ export default function CommitteeDetail() {
         ))}
       </div>
 
+      {tab === "dashboard" && (
+        <DashboardPanel committeeId={committee._id} onChange={refresh} />
+      )}
       {tab === "members" && (
         <MembersPanel
           committee={committee}
@@ -131,14 +132,9 @@ export default function CommitteeDetail() {
           onChange={refresh}
         />
       )}
-      {tab === "dashboard" && (
-        <p className="bg-white rounded-xl shadow p-5 text-slate-500">
-          The dashboard is coming in the next step.
-        </p>
-      )}
       {tab === "history" && (
         <p className="bg-white rounded-xl shadow p-5 text-slate-500">
-          History is coming soon.
+          History is coming in the next step.
         </p>
       )}
     </div>

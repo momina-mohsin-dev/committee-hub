@@ -6,21 +6,23 @@ const inputClass =
 
 export default function MembersPanel({ committee, members, onChange }) {
   const [form, setForm] = useState({ name: "", phone: "", payoutPosition: "" });
+  const [editingId, setEditingId] = useState(null); // which member is being edited
+  const [editForm, setEditForm] = useState({
+    name: "",
+    phone: "",
+    payoutPosition: "",
+  });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const isFull = members.length >= committee.totalMembers;
 
-  // Positions not taken yet (for "fixed" order committees)
-  const freePositions = Array.from(
-    { length: committee.totalMembers },
-    (_, i) => i + 1,
-  ).filter((p) => !members.some((m) => m.payoutPosition === p));
+  // Positions not taken by anyone (optionally ignoring one member, for editing)
+  const freePositions = (ignoreId = null) =>
+    Array.from({ length: committee.totalMembers }, (_, i) => i + 1).filter(
+      (p) => !members.some((m) => m.payoutPosition === p && m._id !== ignoreId),
+    );
 
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
-
-  // Shared helper: run an API action, show any error, then reload the page data
   const run = async (action) => {
     setError("");
     setBusy(true);
@@ -34,6 +36,7 @@ export default function MembersPanel({ committee, members, onChange }) {
     }
   };
 
+  // ----- Add -----
   const handleAdd = (e) => {
     e.preventDefault();
     run(async () => {
@@ -46,6 +49,36 @@ export default function MembersPanel({ committee, members, onChange }) {
     });
   };
 
+  // ----- Edit -----
+  const startEdit = (m) => {
+    setEditingId(m._id);
+    setEditForm({
+      name: m.name,
+      phone: m.phone || "",
+      payoutPosition: m.payoutPosition ? String(m.payoutPosition) : "",
+    });
+  };
+
+  const handleSaveEdit = (m) => {
+    // Send only what changed
+    const changes = {};
+    if (editForm.name !== m.name) changes.name = editForm.name;
+    if (editForm.phone !== (m.phone || "")) changes.phone = editForm.phone;
+    if (
+      editForm.payoutPosition &&
+      Number(editForm.payoutPosition) !== m.payoutPosition
+    ) {
+      changes.payoutPosition = Number(editForm.payoutPosition);
+    }
+    if (Object.keys(changes).length === 0) return setEditingId(null);
+
+    run(async () => {
+      await api.put(`/members/${m._id}`, changes);
+      setEditingId(null);
+    });
+  };
+
+  // ----- Remove / Draw -----
   const handleRemove = (member) => {
     if (!window.confirm(`Remove ${member.name} from this committee?`)) return;
     run(() => api.delete(`/members/${member._id}`));
@@ -69,7 +102,6 @@ export default function MembersPanel({ committee, members, onChange }) {
         </p>
       )}
 
-      {/* Member list */}
       <div className="bg-white rounded-xl shadow">
         <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100">
           <h3 className="font-semibold text-slate-800">
@@ -99,36 +131,103 @@ export default function MembersPanel({ committee, members, onChange }) {
           </p>
         ) : (
           <ul className="divide-y divide-slate-100">
-            {members.map((m) => (
-              <li
-                key={m._id}
-                className="flex items-center justify-between px-5 py-3"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-sm font-semibold">
-                    {m.payoutPosition ?? "–"}
-                  </span>
-                  <div>
-                    <p className="font-medium text-slate-800">{m.name}</p>
-                    {m.phone && (
-                      <p className="text-xs text-slate-500">{m.phone}</p>
+            {members.map((m) =>
+              editingId === m._id ? (
+                // Edit mode for this member
+                <li key={m._id} className="px-5 py-3 space-y-2 bg-slate-50">
+                  <div className="grid sm:grid-cols-3 gap-2">
+                    <input
+                      value={editForm.name}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, name: e.target.value })
+                      }
+                      placeholder="Name"
+                      className={inputClass}
+                    />
+                    <input
+                      value={editForm.phone}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, phone: e.target.value })
+                      }
+                      placeholder="Phone (03001234567)"
+                      className={inputClass}
+                    />
+                    {committee.payoutMode === "fixed" && (
+                      <select
+                        value={editForm.payoutPosition}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            payoutPosition: e.target.value,
+                          })
+                        }
+                        className={inputClass}
+                      >
+                        <option value="">Position</option>
+                        {freePositions(m._id).map((p) => (
+                          <option key={p} value={p}>
+                            Month {p}
+                          </option>
+                        ))}
+                      </select>
                     )}
                   </div>
-                </div>
-                <button
-                  onClick={() => handleRemove(m)}
-                  disabled={busy}
-                  className="text-sm text-red-600 hover:underline disabled:opacity-60"
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => handleSaveEdit(m)}
+                      disabled={busy}
+                      className="text-sm rounded-lg bg-emerald-600 text-white px-3 py-1 hover:bg-emerald-700 disabled:opacity-60"
+                    >
+                      Save
+                    </button>
+                    <button
+                      onClick={() => setEditingId(null)}
+                      className="text-sm text-slate-500 hover:underline"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </li>
+              ) : (
+                // Normal view
+                <li
+                  key={m._id}
+                  className="flex items-center justify-between px-5 py-3"
                 >
-                  Remove
-                </button>
-              </li>
-            ))}
+                  <div className="flex items-center gap-3">
+                    <span className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-sm font-semibold">
+                      {m.payoutPosition ?? "–"}
+                    </span>
+                    <div>
+                      <p className="font-medium text-slate-800">{m.name}</p>
+                      {m.phone && (
+                        <p className="text-xs text-slate-500">{m.phone}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => startEdit(m)}
+                      disabled={busy}
+                      className="text-sm text-emerald-700 hover:underline"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleRemove(m)}
+                      disabled={busy}
+                      className="text-sm text-red-600 hover:underline disabled:opacity-60"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              ),
+            )}
           </ul>
         )}
       </div>
 
-      {/* Add member form (hidden when full) */}
       {!isFull && (
         <form
           onSubmit={handleAdd}
@@ -139,7 +238,7 @@ export default function MembersPanel({ committee, members, onChange }) {
             <input
               name="name"
               value={form.name}
-              onChange={handleChange}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
               required
               placeholder="Name"
               className={inputClass}
@@ -147,7 +246,7 @@ export default function MembersPanel({ committee, members, onChange }) {
             <input
               name="phone"
               value={form.phone}
-              onChange={handleChange}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
               placeholder="Phone (03001234567)"
               className={inputClass}
             />
@@ -155,11 +254,13 @@ export default function MembersPanel({ committee, members, onChange }) {
               <select
                 name="payoutPosition"
                 value={form.payoutPosition}
-                onChange={handleChange}
+                onChange={(e) =>
+                  setForm({ ...form, payoutPosition: e.target.value })
+                }
                 className={inputClass}
               >
                 <option value="">Position (optional)</option>
-                {freePositions.map((p) => (
+                {freePositions().map((p) => (
                   <option key={p} value={p}>
                     Month {p}
                   </option>

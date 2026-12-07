@@ -4,6 +4,7 @@ import api, { getErrorMessage } from "../api/client";
 import MembersPanel from "../components/MembersPanel";
 import DashboardPanel from "../components/DashboardPanel";
 import HistoryPanel from "../components/HistoryPanel";
+import EditCommitteeForm from "../components/EditCommitteeForm";
 import { formatMonth, formatRs } from "../utils/format";
 
 const tabs = [
@@ -19,6 +20,8 @@ export default function CommitteeDetail() {
   const [error, setError] = useState("");
   const [tab, setTab] = useState("dashboard");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [editVersion, setEditVersion] = useState(0); // changes after an edit, to reload the tabs
 
   useEffect(() => {
     api
@@ -31,6 +34,12 @@ export default function CommitteeDetail() {
   }, [id, refreshKey]);
 
   const refresh = () => setRefreshKey((k) => k + 1);
+
+  const handleSaved = () => {
+    setEditing(false);
+    setEditVersion((v) => v + 1);
+    refresh();
+  };
 
   const handleDelete = async () => {
     if (
@@ -73,33 +82,51 @@ export default function CommitteeDetail() {
         ← My committees
       </Link>
 
-      <div className="bg-white rounded-xl shadow p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-semibold text-slate-800">
-              {committee.name}
-            </h2>
-            <p className="text-slate-600 mt-1">
-              {formatRs(committee.amountPerMember)} × {committee.totalMembers}{" "}
-              members · Pot{" "}
-              <strong>
-                {formatRs(committee.amountPerMember * committee.totalMembers)}
-              </strong>
-            </p>
-            <p className="text-sm text-slate-400 mt-1">
-              Starts {formatMonth(committee.startDate)} ·{" "}
-              {committee.payoutMode === "draw" ? "Random draw" : "Fixed order"}{" "}
-              · {committee.status}
-            </p>
+      {editing ? (
+        <EditCommitteeForm
+          committee={committee}
+          onSaved={handleSaved}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <div className="bg-white rounded-xl shadow p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-semibold text-slate-800">
+                {committee.name}
+              </h2>
+              <p className="text-slate-600 mt-1">
+                {formatRs(committee.amountPerMember)} × {committee.totalMembers}{" "}
+                members · Pot{" "}
+                <strong>
+                  {formatRs(committee.amountPerMember * committee.totalMembers)}
+                </strong>
+              </p>
+              <p className="text-sm text-slate-400 mt-1">
+                Starts {formatMonth(committee.startDate)} ·{" "}
+                {committee.payoutMode === "draw"
+                  ? "Random draw"
+                  : "Fixed order"}{" "}
+                · {committee.status}
+              </p>
+            </div>
+            <div className="flex gap-3 shrink-0">
+              <button
+                onClick={() => setEditing(true)}
+                className="text-sm text-emerald-700 hover:underline"
+              >
+                Edit
+              </button>
+              <button
+                onClick={handleDelete}
+                className="text-sm text-red-600 hover:underline"
+              >
+                Delete
+              </button>
+            </div>
           </div>
-          <button
-            onClick={handleDelete}
-            className="text-sm text-red-600 hover:underline shrink-0"
-          >
-            Delete
-          </button>
         </div>
-      </div>
+      )}
 
       {error && (
         <p className="rounded-lg bg-red-50 text-red-700 px-3 py-2 text-sm">
@@ -124,7 +151,11 @@ export default function CommitteeDetail() {
       </div>
 
       {tab === "dashboard" && (
-        <DashboardPanel committeeId={committee._id} onChange={refresh} />
+        <DashboardPanel
+          key={editVersion}
+          committeeId={committee._id}
+          onChange={refresh}
+        />
       )}
       {tab === "members" && (
         <MembersPanel
@@ -133,7 +164,9 @@ export default function CommitteeDetail() {
           onChange={refresh}
         />
       )}
-      {tab === "history" && <HistoryPanel committeeId={committee._id} />}
+      {tab === "history" && (
+        <HistoryPanel key={editVersion} committeeId={committee._id} />
+      )}
     </div>
   );
 }

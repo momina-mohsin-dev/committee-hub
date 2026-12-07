@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import api, { getErrorMessage } from "../api/client";
 import MembersPanel from "../components/MembersPanel";
 import DashboardPanel from "../components/DashboardPanel";
+import HistoryPanel from "../components/HistoryPanel";
 import { formatMonth, formatRs } from "../utils/format";
 
 const tabs = [
@@ -132,11 +133,7 @@ export default function CommitteeDetail() {
           onChange={refresh}
         />
       )}
-      {tab === "history" && (
-        <p className="bg-white rounded-xl shadow p-5 text-slate-500">
-          History is coming in the next step.
-        </p>
-      )}
+      {tab === "history" && <HistoryPanel committeeId={committee._id} />}
     </div>
   );
 }

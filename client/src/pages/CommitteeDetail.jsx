@@ -6,7 +6,9 @@ import DashboardPanel from "../components/DashboardPanel";
 import HistoryPanel from "../components/HistoryPanel";
 import ReliabilityPanel from "../components/ReliabilityPanel";
 import EditCommitteeForm from "../components/EditCommitteeForm";
+import SharePanel from "../components/SharePanel";
 import { formatMonth, formatRs } from "../utils/format";
+
 const tabs = [
   { key: "dashboard", label: "Dashboard" },
   { key: "members", label: "Members" },
@@ -128,6 +130,9 @@ export default function CommitteeDetail() {
           </div>
         </div>
       )}
+
+      {/* Share link card (hidden while editing) */}
+      {!editing && <SharePanel committee={committee} onChange={refresh} />}
 
       {error && (
         <p className="rounded-lg bg-red-50 text-red-700 px-3 py-2 text-sm">

@@ -5,6 +5,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Committees from "./pages/Committees";
 import CommitteeDetail from "./pages/CommitteeDetail";
+import PublicStatus from "./pages/PublicStatus";
 
 export default function App() {
   return (
@@ -12,6 +13,10 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
+      {/* Public, read-only page: NO login needed */}
+      <Route path="/share/:token" element={<PublicStatus />} />
+
+      {/* Every page inside here needs login AND gets the shared header */}
       <Route
         element={
           <ProtectedRoute>

@@ -27,6 +27,7 @@ Committees are usually tracked in notebooks and WhatsApp messages, which leads t
 
 - ✨ **AI reminder writer**: generates a polite, friendly or firm WhatsApp reminder in **English, Urdu or Roman Urdu** (Google Gemini), which the admin can edit before sending
 - 📋 **WhatsApp group summary**: one click copies the month's status for the family group
+- 🔗 **Read-only share link**: members can check the month's status without logging in (secret, revocable link; no phone numbers shown)
 - Quick WhatsApp reminder links for individual members
 
 **Records and insights**
@@ -60,7 +61,7 @@ committee-hub/
 │   ├── config/              # MongoDB connection
 │   ├── models/              # Mongoose schemas: User, Committee, Member, Payment, Payout
 │   ├── controllers/         # Request handling and business rules
-│   ├── routes/              # URL → controller mapping
+│   ├── routes/              # URL → controller mapping (including public share route)
 │   ├── middleware/          # JWT auth, input validation, central error handling
 │   ├── services/            # AI reminder service (Gemini + template fallback)
 │   ├── utils/               # Cycle calculation, fair shuffle
@@ -69,32 +70,34 @@ committee-hub/
     └── src/
         ├── api/             # Axios instance (adds the token to every request)
         ├── context/         # Auth state shared across the app
-        ├── components/      # Dashboard, Members, History, Reliability, forms
-        ├── pages/           # Login, Register, Committees, Committee detail
+        ├── components/      # Dashboard, Members, History, Reliability, Share, forms
+        ├── pages/           # Login, Register, Committees, Committee detail, Public status
         └── utils/           # Money and date formatting
 ```
 
 ## API endpoints
 
-All endpoints except register and login require `Authorization: Bearer <token>`.
+All endpoints except register, login and the public share link require `Authorization: Bearer <token>`.
 
-| Method             | Endpoint                                | Description                       |
-| ------------------ | --------------------------------------- | --------------------------------- |
-| POST               | `/api/auth/register`                    | Create an account                 |
-| POST               | `/api/auth/login`                       | Log in and receive a JWT          |
-| GET                | `/api/auth/me`                          | Current user                      |
-| GET / POST         | `/api/committees`                       | List my committees / create one   |
-| GET / PUT / DELETE | `/api/committees/:id`                   | View, edit or delete a committee  |
-| POST               | `/api/committees/:id/members`           | Add a member                      |
-| PUT / DELETE       | `/api/members/:memberId`                | Edit or remove a member           |
-| POST               | `/api/committees/:id/draw`              | Random payout order               |
-| POST               | `/api/committees/:id/payments`          | Mark a member as paid for a month |
-| DELETE             | `/api/payments/:paymentId`              | Undo a payment                    |
-| POST               | `/api/committees/:id/payouts`           | Record a month's payout           |
-| GET                | `/api/committees/:id/dashboard?cycle=N` | Status of a month                 |
-| GET                | `/api/committees/:id/history`           | Every month at a glance           |
-| GET                | `/api/committees/:id/reliability`       | Payment reliability per member    |
-| POST               | `/api/members/:memberId/reminder`       | AI-written payment reminder       |
+| Method             | Endpoint                                | Description                        |
+| ------------------ | --------------------------------------- | ---------------------------------- |
+| POST               | `/api/auth/register`                    | Create an account                  |
+| POST               | `/api/auth/login`                       | Log in and receive a JWT           |
+| GET                | `/api/auth/me`                          | Current user                       |
+| GET / POST         | `/api/committees`                       | List my committees / create one    |
+| GET / PUT / DELETE | `/api/committees/:id`                   | View, edit or delete a committee   |
+| POST               | `/api/committees/:id/members`           | Add a member                       |
+| PUT / DELETE       | `/api/members/:memberId`                | Edit or remove a member            |
+| POST               | `/api/committees/:id/draw`              | Random payout order                |
+| POST               | `/api/committees/:id/payments`          | Mark a member as paid for a month  |
+| DELETE             | `/api/payments/:paymentId`              | Undo a payment                     |
+| POST               | `/api/committees/:id/payouts`           | Record a month's payout            |
+| GET                | `/api/committees/:id/dashboard?cycle=N` | Status of a month                  |
+| GET                | `/api/committees/:id/history`           | Every month at a glance            |
+| GET                | `/api/committees/:id/reliability`       | Payment reliability per member     |
+| POST               | `/api/members/:memberId/reminder`       | AI-written payment reminder        |
+| POST / DELETE      | `/api/committees/:id/share`             | Create or turn off the share link  |
+| GET                | `/api/public/share/:token`              | Public read-only status (no login) |
 
 ---
 
@@ -105,6 +108,8 @@ All endpoints except register and login require `Authorization: Bearer <token>`.
 - **The AI only writes the wording.** The amount, month and names come from the database, so the AI can't get the facts wrong. The admin reviews and can edit the message before sending.
 - **Graceful degradation:** if there's no API key, or the AI is slow or unavailable, the app uses a ready-made template message instead of failing. The model name is a setting, so a retired model is fixed by changing one environment variable.
 - **Plain logic where AI isn't needed:** the group summary and reliability report use simple, exact logic, which is more reliable and free.
+- **Secure share link:** a 48-character random token (`crypto.randomBytes`) that can't be guessed, read-only access, only safe fields (no phone numbers or ids), and the admin can turn it off or replace it at any time.
+- **One shared calculation:** the admin dashboard and the public share page use the same backend function, so their numbers always match.
 - **No N+1 queries:** history and reliability load everything in a few queries and group the data in memory.
 - **Partial updates:** edit forms send only changed fields, so locked fields aren't touched.
 
@@ -176,10 +181,10 @@ npm test
 
 ## Future improvements
 
-- Read-only share link so members can check their own status
 - Full Urdu interface
 - Wrap the cascade delete in a MongoDB transaction (all-or-nothing)
 - Store the login token in an httpOnly cookie instead of localStorage
+- Rate limiting on login and the public share route
 - Online deployment
 
 ---

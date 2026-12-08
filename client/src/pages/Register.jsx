@@ -33,8 +33,11 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-linear-to-br from-emerald-50 via-white to-teal-100 flex items-center justify-center p-4">
       <div className="w-full max-w-sm bg-white rounded-xl shadow p-8">
+        <div className="mx-auto mb-3 w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl shadow-lg">
+          🤝
+        </div>
         <h1 className="text-2xl font-bold text-emerald-700 text-center">
           CommitteeHub
         </h1>

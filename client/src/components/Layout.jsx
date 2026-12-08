@@ -6,18 +6,18 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-slate-100">
-      <header className="bg-white shadow-sm">
+      <header className="bg-emerald-700 shadow">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/committees" className="text-xl font-bold text-emerald-700">
+          <Link to="/committees" className="text-xl font-bold text-white">
             CommitteeHub
           </Link>
           <div className="flex items-center gap-3">
-            <span className="text-slate-600 text-sm hidden sm:inline">
+            <span className="text-emerald-100 text-sm hidden sm:inline">
               Hi, {user.name}
             </span>
             <button
               onClick={logout}
-              className="text-sm rounded-lg border border-slate-300 px-3 py-1 hover:bg-slate-50"
+              className="text-sm rounded-lg border border-emerald-400 text-white px-3 py-1 hover:bg-emerald-600"
             >
               Log out
             </button>

@@ -155,3 +155,68 @@ exports.getHistory = async (req, res) => {
     history,
   });
 };
+// GET /api/committees/:id/reliability  → on-time / late / missed per member
+exports.getReliability = async (req, res) => {
+  const committee = await getOwnedCommittee(req.params.id, req.user._id);
+
+  const [members, payments] = await Promise.all([
+    Member.find({ committee: committee._id }).sort({
+      payoutPosition: 1,
+      createdAt: 1,
+    }),
+    Payment.find({ committee: committee._id }),
+  ]);
+
+  // Only judge months that are already over
+  const now = new Date();
+  const endedCycles = [];
+  for (let c = 1; c <= committee.totalMembers; c++) {
+    if (now >= cycleMonth(committee.startDate, c + 1)) endedCycles.push(c);
+  }
+
+  // Quick lookup: "memberId-cycle" → payment
+  const paymentByKey = new Map(
+    payments.map((p) => [`${p.member}-${p.cycle}`, p]),
+  );
+
+  const report = members.map((m) => {
+    let onTime = 0;
+    let late = 0;
+    let missed = 0;
+
+    for (const c of endedCycles) {
+      const payment = paymentByKey.get(`${m._id}-${c}`);
+      const deadline = cycleMonth(committee.startDate, c + 1); // first day of the next month
+      if (!payment) missed++;
+      else if (payment.paidAt < deadline) onTime++;
+      else late++;
+    }
+
+    const due = endedCycles.length;
+    const score = due > 0 ? Math.round((onTime / due) * 100) : null;
+
+    let rating = "no_data";
+    if (score !== null) {
+      if (score >= 90) rating = "excellent";
+      else if (score >= 70) rating = "good";
+      else rating = "needs_attention";
+    }
+
+    return {
+      id: m._id,
+      name: m.name,
+      payoutPosition: m.payoutPosition,
+      due,
+      onTime,
+      late,
+      missed,
+      score,
+      rating,
+    };
+  });
+
+  // Members who need attention first
+  report.sort((a, b) => (a.score ?? 101) - (b.score ?? 101));
+
+  res.json({ monthsChecked: endedCycles.length, members: report });
+};

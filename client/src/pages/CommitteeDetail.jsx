@@ -4,13 +4,14 @@ import api, { getErrorMessage } from "../api/client";
 import MembersPanel from "../components/MembersPanel";
 import DashboardPanel from "../components/DashboardPanel";
 import HistoryPanel from "../components/HistoryPanel";
+import ReliabilityPanel from "../components/ReliabilityPanel";
 import EditCommitteeForm from "../components/EditCommitteeForm";
 import { formatMonth, formatRs } from "../utils/format";
-
 const tabs = [
   { key: "dashboard", label: "Dashboard" },
   { key: "members", label: "Members" },
   { key: "history", label: "History" },
+  { key: "reliability", label: "Reliability" },
 ];
 
 export default function CommitteeDetail() {
@@ -134,7 +135,7 @@ export default function CommitteeDetail() {
         </p>
       )}
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -166,6 +167,9 @@ export default function CommitteeDetail() {
       )}
       {tab === "history" && (
         <HistoryPanel key={editVersion} committeeId={committee._id} />
+      )}
+      {tab === "reliability" && (
+        <ReliabilityPanel key={editVersion} committeeId={committee._id} />
       )}
     </div>
   );

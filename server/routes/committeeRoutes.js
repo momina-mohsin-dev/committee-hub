@@ -20,6 +20,7 @@ const { markPaid, recordPayout } = require("../controllers/paymentController");
 const {
   getDashboard,
   getHistory,
+  getReliability,
 } = require("../controllers/dashboardController");
 
 // Every committee route needs the user to be logged in
@@ -47,5 +48,6 @@ router.post("/:id/payouts", payoutRules, validate, recordPayout);
 // Dashboard and history
 router.get("/:id/dashboard", getDashboard); // GET /api/committees/:id/dashboard
 router.get("/:id/history", getHistory); // GET /api/committees/:id/history
+router.get("/:id/reliability", getReliability); // GET /api/committees/:id/reliability
 
 module.exports = router;

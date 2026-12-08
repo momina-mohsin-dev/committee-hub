@@ -23,8 +23,58 @@ export default function HistoryPanel({ committeeId }) {
   const monthsPaidOut = history.filter((h) => h.payout).length;
   const totalCollected = history.reduce((sum, h) => sum + h.collected, 0);
 
+  // Build a CSV file from the history and download it
+  const downloadCsv = () => {
+    // Wrap every value in quotes (and double any quotes inside) so commas don't break columns
+    const cell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+    const header = [
+      "Month",
+      "Month name",
+      "Turn",
+      "Paid",
+      "Collected (Rs.)",
+      "Paid out to",
+      "Payout (Rs.)",
+      "Payout date",
+      "Members who paid",
+    ];
+    const rows = history.map((h) => [
+      h.cycle,
+      formatMonth(h.month),
+      h.receiver || "",
+      `${h.paidCount}/${committee.totalMembers}`,
+      h.collected,
+      h.payout ? h.payout.to : "",
+      h.payout ? h.payout.amount : "",
+      h.payout ? formatDate(h.payout.paidOutAt) : "",
+      h.paidMembers.map((p) => p.name).join("; "),
+    ]);
+
+    const csv = [header, ...rows]
+      .map((row) => row.map(cell).join(","))
+      .join("\n");
+
+    // \uFEFF tells Excel the file is UTF-8, so Urdu names display correctly
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${committee.name.replace(/[^\w-]+/g, "_")}_history.csv`;
+    link.click();
+    URL.revokeObjectURL(url); // free the memory
+  };
+
   return (
     <div className="space-y-4">
+      <div className="flex justify-end">
+        <button
+          onClick={downloadCsv}
+          className="text-sm rounded-lg border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50"
+        >
+          📄 Download CSV
+        </button>
+      </div>
       {/* Overall progress */}
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-white rounded-xl shadow p-4">

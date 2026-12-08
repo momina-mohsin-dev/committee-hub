@@ -39,7 +39,7 @@ export default function Register() {
           CommitteeHub
         </h1>
         <p className="text-slate-500 text-center mt-1 mb-6">
-          Create your account
+          Create your free account and start your first committee.
         </p>
 
         {error && (

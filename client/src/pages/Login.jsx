@@ -40,9 +40,15 @@ export default function Login() {
         <h1 className="text-2xl font-bold text-emerald-700 text-center">
           CommitteeHub
         </h1>
-        <p className="text-slate-500 text-center mt-1 mb-6">
-          Log in to manage your committees
+        <p className="text-slate-600 text-center mt-1">
+          Run your family committee without the notebook.
         </p>
+
+        <ul className="mt-4 mb-6 space-y-1 text-sm text-slate-600">
+          <li>🎲 Fair random draw for the payout order</li>
+          <li>✅ Track who paid, who's pending, and who's late</li>
+          <li>✨ AI-written reminders in English, Urdu and Roman Urdu</li>
+        </ul>
 
         {error && (
           <p className="mb-4 rounded-lg bg-red-50 text-red-700 px-3 py-2 text-sm">

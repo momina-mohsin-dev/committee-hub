@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const Committee = require("../models/Committee");
 const Member = require("../models/Member");
 const Payment = require("../models/Payment");
@@ -107,6 +108,20 @@ exports.deleteCommittee = async (req, res) => {
   await committee.deleteOne();
   res.json({ message: "Committee deleted" });
 };
+// POST /api/committees/:id/share  → create (or replace) the share link
+exports.createShareLink = async (req, res) => {
+  const committee = await getOwnedCommittee(req.params.id, req.user._id);
+  committee.shareToken = crypto.randomBytes(24).toString("hex"); // 48 random characters
+  await committee.save();
+  res.json({ shareToken: committee.shareToken });
+};
 
+// DELETE /api/committees/:id/share  → turn the share link off
+exports.removeShareLink = async (req, res) => {
+  const committee = await getOwnedCommittee(req.params.id, req.user._id);
+  committee.shareToken = undefined;
+  await committee.save();
+  res.json({ message: "Share link turned off" });
+};
 exports.getOwnedCommittee = getOwnedCommittee;
 exports.httpError = httpError;

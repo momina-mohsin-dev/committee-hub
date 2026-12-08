@@ -14,6 +14,8 @@ const {
   getCommittee,
   updateCommittee,
   deleteCommittee,
+  createShareLink,
+  removeShareLink,
 } = require("../controllers/committeeController");
 const { addMember, drawPositions } = require("../controllers/memberController");
 const { markPaid, recordPayout } = require("../controllers/paymentController");
@@ -45,9 +47,13 @@ router.post("/:id/draw", drawPositions);
 router.post("/:id/payments", paymentRules, validate, markPaid);
 router.post("/:id/payouts", payoutRules, validate, recordPayout);
 
-// Dashboard and history
-router.get("/:id/dashboard", getDashboard); // GET /api/committees/:id/dashboard
-router.get("/:id/history", getHistory); // GET /api/committees/:id/history
-router.get("/:id/reliability", getReliability); // GET /api/committees/:id/reliability
+// Dashboard, history and reliability
+router.get("/:id/dashboard", getDashboard);
+router.get("/:id/history", getHistory);
+router.get("/:id/reliability", getReliability);
+
+// Share link (admin only)
+router.post("/:id/share", createShareLink); // POST   /api/committees/:id/share
+router.delete("/:id/share", removeShareLink); // DELETE /api/committees/:id/share
 
 module.exports = router;

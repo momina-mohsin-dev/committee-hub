@@ -40,6 +40,12 @@ const committeeSchema = new mongoose.Schema(
       enum: ["active", "completed"],
       default: "active",
     },
+    // Secret code for the read-only share link (empty = link turned off)
+    shareToken: {
+      type: String,
+      unique: true,
+      sparse: true, // many committees can have NO token; the ones that do must be unique
+    },
   },
   { timestamps: true },
 );

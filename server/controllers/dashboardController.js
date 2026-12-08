@@ -1,3 +1,4 @@
+const Committee = require("../models/Committee");
 const Member = require("../models/Member");
 const Payment = require("../models/Payment");
 const Payout = require("../models/Payout");
@@ -10,13 +11,10 @@ const cycleMonth = (startDate, cycle) => {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + cycle - 1, 1));
 };
 
-// GET /api/committees/:id/dashboard        → the month we're working on
-// GET /api/committees/:id/dashboard?cycle=2 → any specific month
-exports.getDashboard = async (req, res) => {
-  const committee = await getOwnedCommittee(req.params.id, req.user._id);
+// SHARED: calculate the status of one month (used by the admin dashboard AND the public page)
+const buildDashboard = async (committee, requestedCycle) => {
   const total = committee.totalMembers;
 
-  // Run both queries at the same time
   const [members, payouts] = await Promise.all([
     Member.find({ committee: committee._id }).sort({
       payoutPosition: 1,
@@ -25,23 +23,23 @@ exports.getDashboard = async (req, res) => {
     Payout.find({ committee: committee._id }).sort({ cycle: 1 }),
   ]);
 
-  const calendarCycle = getCurrentCycle(committee.startDate, total); // month by date
+  const calendarCycle = getCurrentCycle(committee.startDate, total);
   const payoutsDone = payouts.length;
 
-  // Default: the next month that still needs a payout
   let cycle = Math.min(payoutsDone + 1, total);
-  if (req.query.cycle !== undefined) {
-    cycle = Number(req.query.cycle);
-    if (!Number.isInteger(cycle) || cycle < 1 || cycle > total) {
+  if (requestedCycle !== undefined) {
+    if (
+      !Number.isInteger(requestedCycle) ||
+      requestedCycle < 1 ||
+      requestedCycle > total
+    ) {
       throw httpError(400, `Month must be between 1 and ${total}`);
     }
+    cycle = requestedCycle;
   }
 
-  // Payments for this month, stored in a Map for quick lookup by member id
   const payments = await Payment.find({ committee: committee._id, cycle });
   const paymentByMember = new Map(payments.map((p) => [String(p.member), p]));
-
-  // A payment is "late" if its month has already ended
   const monthIsOver = new Date() >= cycleMonth(committee.startDate, cycle + 1);
 
   const memberList = members.map((m) => {
@@ -69,7 +67,7 @@ exports.getDashboard = async (req, res) => {
   if (committee.status === "completed") stage = "completed";
   else if (calendarCycle === 0) stage = "not_started";
 
-  res.json({
+  return {
     committee: {
       id: committee._id,
       name: committee.name,
@@ -104,6 +102,55 @@ exports.getDashboard = async (req, res) => {
         payments.length === total,
     },
     members: memberList,
+  };
+};
+
+// GET /api/committees/:id/dashboard(?cycle=2)  → admin only
+exports.getDashboard = async (req, res) => {
+  const committee = await getOwnedCommittee(req.params.id, req.user._id);
+  const requested =
+    req.query.cycle !== undefined ? Number(req.query.cycle) : undefined;
+  res.json(await buildDashboard(committee, requested));
+};
+
+// GET /api/public/share/:token  → NO login, read-only, safe fields only
+exports.getPublicStatus = async (req, res) => {
+  const notFound = "This link is not valid or has been turned off";
+  const { token } = req.params;
+
+  // Reject anything that doesn't look like our 48-character code
+  if (!/^[a-f0-9]{48}$/.test(token)) throw httpError(404, notFound);
+
+  const committee = await Committee.findOne({ shareToken: token });
+  if (!committee) throw httpError(404, notFound);
+
+  const d = await buildDashboard(committee);
+
+  // Send ONLY what members need to see: no phones, no ids
+  res.json({
+    committee: {
+      name: d.committee.name,
+      amountPerMember: d.committee.amountPerMember,
+      totalMembers: d.committee.totalMembers,
+      startDate: d.committee.startDate,
+      status: d.committee.status,
+    },
+    stage: d.stage,
+    cycle: d.cycle,
+    month: d.month,
+    pot: d.pot,
+    receiver: d.receiver ? { name: d.receiver.name } : null,
+    payout: d.payout ? { paidOutAt: d.payout.paidOutAt } : null,
+    summary: {
+      paidCount: d.summary.paidCount,
+      pendingCount: d.summary.pendingCount,
+      lateCount: d.summary.lateCount,
+    },
+    members: d.members.map((m) => ({
+      name: m.name,
+      payoutPosition: m.payoutPosition,
+      status: m.status,
+    })),
   });
 };
 
@@ -111,7 +158,6 @@ exports.getDashboard = async (req, res) => {
 exports.getHistory = async (req, res) => {
   const committee = await getOwnedCommittee(req.params.id, req.user._id);
 
-  // Only 3 queries in total, however many months there are
   const [members, payments, payouts] = await Promise.all([
     Member.find({ committee: committee._id }),
     Payment.find({ committee: committee._id }).sort({ paidAt: 1 }),
@@ -155,6 +201,7 @@ exports.getHistory = async (req, res) => {
     history,
   });
 };
+
 // GET /api/committees/:id/reliability  → on-time / late / missed per member
 exports.getReliability = async (req, res) => {
   const committee = await getOwnedCommittee(req.params.id, req.user._id);
@@ -167,14 +214,12 @@ exports.getReliability = async (req, res) => {
     Payment.find({ committee: committee._id }),
   ]);
 
-  // Only judge months that are already over
   const now = new Date();
   const endedCycles = [];
   for (let c = 1; c <= committee.totalMembers; c++) {
     if (now >= cycleMonth(committee.startDate, c + 1)) endedCycles.push(c);
   }
 
-  // Quick lookup: "memberId-cycle" → payment
   const paymentByKey = new Map(
     payments.map((p) => [`${p.member}-${p.cycle}`, p]),
   );
@@ -186,7 +231,7 @@ exports.getReliability = async (req, res) => {
 
     for (const c of endedCycles) {
       const payment = paymentByKey.get(`${m._id}-${c}`);
-      const deadline = cycleMonth(committee.startDate, c + 1); // first day of the next month
+      const deadline = cycleMonth(committee.startDate, c + 1);
       if (!payment) missed++;
       else if (payment.paidAt < deadline) onTime++;
       else late++;
@@ -215,7 +260,6 @@ exports.getReliability = async (req, res) => {
     };
   });
 
-  // Members who need attention first
   report.sort((a, b) => (a.score ?? 101) - (b.score ?? 101));
 
   res.json({ monthsChecked: endedCycles.length, members: report });

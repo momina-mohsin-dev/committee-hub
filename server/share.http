@@ -1,0 +1,33 @@
+@baseUrl = http://localhost:5000/api
+@auth = Bearer {{login.response.body.$.token}}
+@cid = {{myCommittees.response.body.$.committees[0]._id}}
+
+### 1. Login
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "mohsin@test.com", "password": "secret123" }
+
+### 2. My committees (uses the newest)
+# @name myCommittees
+GET {{baseUrl}}/committees
+Authorization: {{auth}}
+
+### 3. Create a share link (expect 200 + shareToken)
+# @name share
+POST {{baseUrl}}/committees/{{cid}}/share
+Authorization: {{auth}}
+
+### 4. Public view WITHOUT login (expect 200, NO phone numbers)
+GET {{baseUrl}}/public/share/{{share.response.body.$.shareToken}}
+
+### 5. Wrong token (expect 404)
+GET {{baseUrl}}/public/share/abc123
+
+### 6. Turn the link off (expect 200)
+DELETE {{baseUrl}}/committees/{{cid}}/share
+Authorization: {{auth}}
+
+### 7. Old link after turning off (expect 404)
+GET {{baseUrl}}/public/share/{{share.response.body.$.shareToken}}
